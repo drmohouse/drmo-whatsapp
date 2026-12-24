@@ -28,9 +28,9 @@ export function Lightbox({ item, onClose }: { item: LightboxItem; onClose: () =>
   );
 }
 
-export function MediaPreview({ msg, onZoom }: { msg: Message; onZoom: (item: LightboxItem) => void }) {
+export function MediaPreview({ msg, onZoom, highlight, active }: { msg: Message; onZoom: (item: LightboxItem) => void; highlight?: string; active?: boolean }) {
   const [gone, setGone] = useState(false);
-  if (!msg.mediaType) return <MessageText text={msg.body} />;
+  if (!msg.mediaType) return <MessageText text={msg.body} highlight={highlight} active={active} />;
 
   const src = `/api/media/${encodeURIComponent(msg.id)}`;
   const caption = msg.body && msg.body !== msg.fileName ? msg.body : undefined;
@@ -55,7 +55,7 @@ export function MediaPreview({ msg, onZoom }: { msg: Message; onZoom: (item: Lig
   } else {
     media = (
       <div className="flex items-center gap-2.5">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-black/10"><FileText className="size-4" /></span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-current/10"><FileText className="size-4" /></span>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{msg.fileName ?? "Document"}</p>
           <a href={src} className="text-[11px] underline opacity-75">Download</a>
@@ -67,13 +67,13 @@ export function MediaPreview({ msg, onZoom }: { msg: Message; onZoom: (item: Lig
   return (
     <div className="space-y-1">
       {media}
-      {caption && <MessageText text={caption} />}
+      {caption && <MessageText text={caption} highlight={highlight} active={active} />}
     </div>
   );
 }
 
 export function ReplyQuote({ quoted, onDark, onJump }: { quoted?: Message; onDark?: boolean; onJump: (id: string) => void }) {
-  const tone = onDark ? "border-white/50 bg-white/10" : "border-foreground/30 bg-foreground/5";
+  const tone = onDark ? "border-background/50 bg-background/10" : "border-foreground/30 bg-foreground/5";
   if (!quoted) return <div className={`mb-1.5 rounded-md border-s-2 px-2 py-1 text-[11px] opacity-70 ${tone}`}>Earlier message</div>;
   return (
     <button type="button" onClick={() => onJump(quoted.id)} aria-label="Jump to the original message" className={`mb-1.5 block w-full cursor-pointer rounded-md border-s-2 px-2 py-1 text-start text-[11px] ${tone}`}>

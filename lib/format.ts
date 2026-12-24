@@ -70,3 +70,11 @@ export function deliveryFailure(code?: string | null, message?: string | null): 
   return (code && DELIVERY_HINT[code]) || message || "Meta did not say why."
 }
 
+
+// Minutes are shown as 45m, 3h or 2d.
+export function shortDuration(mins: number): string {
+  const m = Math.max(0, Math.round(mins));
+  if (m < 60) return `${m}m`;
+  if (m < 60 * 24) return `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}`;
+  return `${Math.floor(m / 1440)}d`;
+}

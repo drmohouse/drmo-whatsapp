@@ -15,4 +15,7 @@ Small inbox for the WhatsApp Cloud API number while the main platform is off.
    `https://<your-domain>/api/webhook`, the verify token to
    `META_WHATSAPP_WEBHOOK_VERIFY_TOKEN`, and make sure the `messages` field is subscribed.
 
+Signing in needs the password and then a code sent on WhatsApp to `LOGIN_OTP_PHONE`.
+If Meta cannot send it, nobody can sign in.
+
 Messages received while nothing was listening are not backfilled.

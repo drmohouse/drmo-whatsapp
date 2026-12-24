@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual, createHash } from "node:crypto";
 import { cookies } from "next/headers";
 
-export const COOKIE = "wa_session";
+export const COOKIE = "wa_session_2fa";
 const MAX_AGE_S = 7 * 24 * 60 * 60;
 
 const sha = (value: string) => createHash("sha256").update(value).digest();

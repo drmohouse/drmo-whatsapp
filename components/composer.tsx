@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CornerUpLeft, FileText, ImagePlus, Loader2, Lock, Send, Smile, X } from "lucide-react";
+import { CornerUpLeft, FileText, ImagePlus, Loader2, Lock, Send, Smile, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { QUICK_REPLIES } from "@/lib/quick-replies";
 import type { Message } from "@/lib/types";
 import { EmojiPicker } from "./emoji-picker";
 
@@ -22,6 +23,7 @@ export function Composer({ phone, windowClosed, replyTo, onClearReply, onSent, o
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [repliesOpen, setRepliesOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -94,6 +96,19 @@ export function Composer({ phone, windowClosed, replyTo, onClearReply, onSent, o
       {error && <p role="alert" className="mx-3 mt-2 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger-soft-foreground">{error}</p>}
       {emojiOpen && !windowClosed && <EmojiPicker onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />}
 
+      {repliesOpen && !windowClosed && (
+        <ul className="mx-3 mt-2 max-h-44 overflow-y-auto rounded-xl bg-popover shadow-lg ring-1 ring-foreground/10" aria-label="Quick replies">
+          {QUICK_REPLIES.map((q) => (
+            <li key={q.title}>
+              <button type="button" onClick={() => { setText(q.body); setRepliesOpen(false); inputRef.current?.focus(); }} className="flex w-full items-start gap-3 px-3 py-2 text-start hover:bg-muted">
+                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{q.title}</span>
+                <span dir="auto" className="min-w-0 flex-1 text-xs">{q.body}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {replyTo && !windowClosed && (
         <div className="mx-3 mt-2 flex items-center gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-muted px-3 py-1.5">
@@ -116,6 +131,7 @@ export function Composer({ phone, windowClosed, replyTo, onClearReply, onSent, o
         <input ref={fileRef} type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) pickFile(f); e.target.value = ""; }} />
         <Button variant="ghost" size="icon" aria-label="Attach a file" disabled={windowClosed} onClick={() => fileRef.current?.click()}><ImagePlus /></Button>
         <Button variant={emojiOpen ? "secondary" : "ghost"} size="icon" aria-label="Emoji" aria-pressed={emojiOpen} disabled={windowClosed} onClick={() => setEmojiOpen((v) => !v)}><Smile /></Button>
+        <Button variant={repliesOpen ? "secondary" : "ghost"} size="icon" aria-label="Quick replies" disabled={windowClosed} onClick={() => setRepliesOpen((v) => !v)}><Zap /></Button>
         <Button variant="ghost" size="icon" aria-label="Send a template" onClick={onOpenTemplates}><FileText /></Button>
         <textarea
           ref={inputRef}

@@ -1,21 +1,26 @@
 "use client";
 
 import { memo, useState } from "react";
-import { MessageSquare, Plus, Search, Wifi, WifiOff, X } from "lucide-react";
+import { LayoutDashboard, LogOut, MessageSquare, Plus, Search, Wifi, WifiOff, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { chatState } from "@/lib/chat-state";
 import { initialsOf, listTime, tintFor } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Chat } from "@/lib/types";
+import { api } from "./api";
+import { ThemeToggle } from "./theme-toggle";
 
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "unread", label: "Unread" },
+  { id: "reply", label: "Needs reply" },
 ] as const;
 
 const Row = memo(function Row({ chat, active, onSelect }: { chat: Chat; active: boolean; onSelect: (id: string) => void }) {
   const unread = chat.unreadCount;
+  const state = chatState(chat);
   return (
     <li>
       <button
@@ -39,6 +44,11 @@ const Row = memo(function Row({ chat, active, onSelect }: { chat: Chat; active: 
           </div>
           <div className="mt-0.5 flex items-center justify-between gap-2">
             <p dir="auto" className={cn("truncate text-xs", unread ? "text-foreground/80" : "text-muted-foreground")}>{chat.lastMessage || "Attachment"}</p>
+            {state.needsReply && state.windowOpen && (
+              <span className={cn("ms-auto shrink-0 rounded-full px-1.5 text-[10px] font-medium", state.closingSoon ? "bg-danger-soft text-danger-soft-foreground" : "bg-warning-soft text-warning-soft-foreground")}>
+                {state.closingSoon ? `Closes in ${state.closesIn}` : `Waiting ${state.waiting}`}
+              </span>
+            )}
             {unread > 0 && (
               <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-foreground px-1.5 text-[10px] font-semibold text-background tabular-nums" aria-label={`${unread} unread`}>
                 {unread > 99 ? "99+" : unread}
@@ -58,19 +68,25 @@ type Props = {
   activeChatId: string | null;
   onSelect: (id: string) => void;
   onNewChat: () => void;
+  onOverview: () => void;
 };
 
-export function ChatList({ chats, pending, connected, activeChatId, onSelect, onNewChat }: Props) {
-  const [filter, setFilter] = useState<"all" | "unread">("all");
+async function logOut() {
+  await api("/api/login", { method: "DELETE" });
+  window.location.assign("/login");
+}
+
+export function ChatList({ chats, pending, connected, activeChatId, onSelect, onNewChat, onOverview }: Props) {
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   const [search, setSearch] = useState("");
 
   const needle = search.trim().toLowerCase();
   const shown = chats.filter(
     (c) =>
-      (filter === "all" || c.unreadCount > 0) &&
+      (filter === "all" || (filter === "unread" ? c.unreadCount > 0 : chatState(c).needsReply)) &&
       (!needle || c.name.toLowerCase().includes(needle) || c.phoneNumber.includes(needle) || (c.lastMessage ?? "").toLowerCase().includes(needle)),
   );
-  const counts = { all: chats.length, unread: chats.filter((c) => c.unreadCount > 0).length };
+  const counts = { all: chats.length, unread: chats.filter((c) => c.unreadCount > 0).length, reply: chats.filter((c) => chatState(c).needsReply).length };
   const totalUnread = chats.reduce((sum, c) => sum + c.unreadCount, 0);
   const filtered = filter !== "all" || !!needle;
 
@@ -85,7 +101,12 @@ export function ChatList({ chats, pending, connected, activeChatId, onSelect, on
             {connected ? "Live" : "Offline"}
           </span>
         </div>
-        <Button variant="ghost" size="icon" aria-label="New conversation" onClick={onNewChat}><Plus /></Button>
+        <div className="flex shrink-0 items-center">
+          <Button variant="ghost" size="icon" aria-label="Overview" title="Overview" onClick={onOverview}><LayoutDashboard /></Button>
+          <ThemeToggle />
+          <Button variant="ghost" size="icon" aria-label="New conversation" title="New conversation" onClick={onNewChat}><Plus /></Button>
+          <Button variant="ghost" size="icon" aria-label="Log out" title="Log out" onClick={logOut}><LogOut /></Button>
+        </div>
       </div>
 
       <div className="shrink-0 space-y-2 border-b border-border px-3 py-2.5 sm:px-4">

@@ -54,3 +54,12 @@ model LoginAttempt {
 
   @@map("login_attempts")
 }
+
+model LoginCode {
+  id        String   @id
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+
+  @@map("login_codes")
+}

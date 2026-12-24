@@ -20,12 +20,14 @@ type BubbleProps = {
   msg: Message;
   quoted?: Message;
   firstInGroup: boolean;
+  highlight: string;
+  active: boolean;
   onReply: (m: Message) => void;
   onJump: (id: string) => void;
   onZoom: (item: LightboxItem) => void;
 };
 
-const Bubble = memo(function Bubble({ msg, quoted, firstInGroup, onReply, onJump, onZoom }: BubbleProps) {
+const Bubble = memo(function Bubble({ msg, quoted, firstInGroup, highlight, active, onReply, onJump, onZoom }: BubbleProps) {
   const mine = msg.direction === "OUTBOUND";
   const failed = msg.status === "failed";
   const reply = (
@@ -53,7 +55,7 @@ const Bubble = memo(function Bubble({ msg, quoted, firstInGroup, onReply, onJump
           )}
         >
           {msg.replyToId && <ReplyQuote quoted={quoted} onDark={mine} onJump={onJump} />}
-          <MediaPreview msg={msg} onZoom={onZoom} />
+          <MediaPreview msg={msg} onZoom={onZoom} highlight={highlight} active={active} />
           {failed && msg.errorMessage && (
             <p className="mt-1 flex items-start gap-1 border-t border-background/20 pt-1 text-[11px] leading-snug" role="note">
               <AlertCircle className="mt-0.5 size-3 shrink-0" aria-hidden />
@@ -73,7 +75,9 @@ const Bubble = memo(function Bubble({ msg, quoted, firstInGroup, onReply, onJump
 
 // Rendered newest first inside a flex-col-reverse container, which stays pinned to the latest
 // message. A day's date chip follows its oldest message here, so it appears above it on screen.
-export function MessageFeed({ messages, ...handlers }: { messages: Message[] } & Pick<BubbleProps, "onReply" | "onJump" | "onZoom">) {
+type FeedProps = { messages: Message[]; activeId?: string } & Pick<BubbleProps, "highlight" | "onReply" | "onJump" | "onZoom">;
+
+export function MessageFeed({ messages, activeId, ...shared }: FeedProps) {
   const byId = new Map(messages.map((m) => [m.id, m]));
   const newestFirst = [...messages].reverse();
 
@@ -82,7 +86,7 @@ export function MessageFeed({ messages, ...handlers }: { messages: Message[] } &
     const newDay = !older || !sameDay(older.timestamp, msg.timestamp);
     const firstInGroup =
       newDay || older.direction !== msg.direction || Date.parse(msg.timestamp) - Date.parse(older.timestamp) > GROUP_GAP_MS;
-    const bubble = <Bubble key={msg.id} msg={msg} quoted={msg.replyToId ? byId.get(msg.replyToId) : undefined} firstInGroup={firstInGroup} {...handlers} />;
+    const bubble = <Bubble key={msg.id} msg={msg} quoted={msg.replyToId ? byId.get(msg.replyToId) : undefined} firstInGroup={firstInGroup} active={msg.id === activeId} {...shared} />;
     if (!newDay) return [bubble];
     return [
       bubble,

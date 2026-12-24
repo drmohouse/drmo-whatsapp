@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { MessageSquare } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Chat } from "@/lib/types";
 import { ChatList } from "./chat-list";
 import { NewChatSheet } from "./new-chat-sheet";
+import { Overview } from "./overview";
 import { Thread } from "./thread";
 import { usePoll } from "./use-poll";
 
@@ -15,11 +17,16 @@ export function Inbox() {
   const { data: chats, error, loaded, refresh } = usePoll("/api/chats", NO_CHATS);
   const [selected, setSelected] = useState<string | null>(null);
   const [newChatOpen, setNewChatOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false); // phones only; wide screens show it by default
   const chat = chats.find((c) => c.id === selected);
+  const unread = chats.reduce((sum, c) => sum + c.unreadCount, 0);
+  useEffect(() => {
+    document.title = unread ? `(${unread}) DRMO WhatsApp` : "DRMO WhatsApp";
+  }, [unread]);
 
   return (
     <div className="flex h-dvh min-h-0">
-      <aside aria-label="Conversations" className={cn("min-h-0 shrink-0 border-e border-border lg:w-90", chat ? "hidden lg:block" : "w-full")}>
+      <aside aria-label="Conversations" className={cn("min-h-0 shrink-0 border-e border-border lg:w-90", chat || overviewOpen ? "hidden lg:block" : "w-full")}>
         <ChatList
           chats={chats}
           pending={!loaded && !error}
@@ -27,20 +34,18 @@ export function Inbox() {
           activeChatId={selected}
           onSelect={setSelected}
           onNewChat={() => setNewChatOpen(true)}
+          onOverview={() => { setSelected(null); setOverviewOpen(true); }}
         />
       </aside>
 
-      <main className={cn("min-w-0 flex-1 flex-col", chat ? "flex" : "hidden lg:flex")}>
+      <main className={cn("min-w-0 flex-1 flex-col", chat || overviewOpen ? "flex" : "hidden lg:flex")}>
         {chat ? (
           <Thread key={chat.id} chat={chat} onBack={() => setSelected(null)} onChange={refresh} />
         ) : (
-          <div className="m-auto flex flex-col items-center px-6 text-center">
-            <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-card ring-1 ring-foreground/10">
-              <MessageSquare className="size-5 text-muted-foreground" aria-hidden />
-            </span>
-            <p className="text-sm font-medium">Select a conversation</p>
-            <p className="mt-1 text-xs text-muted-foreground">Or start a new one with a template.</p>
-          </div>
+          <>
+            <Button variant="ghost" size="sm" className="m-2 self-start lg:hidden" onClick={() => setOverviewOpen(false)}><ArrowLeft /> Chats</Button>
+            <Overview chats={chats} onSelect={setSelected} />
+          </>
         )}
       </main>
 

@@ -1,46 +1,29 @@
-"use client";
+import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { LoginForm } from "./login-form";
 
-import { useState } from "react";
-import { Loader2, MessageSquare } from "lucide-react";
-import { api } from "@/components/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+export const metadata = { title: "Sign in · DRMO WhatsApp" };
 
 export default function LoginPage() {
-  const [error, setError] = useState("");
-  const [pending, setPending] = useState(false);
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const password = new FormData(event.currentTarget).get("password");
-    setPending(true);
-    try {
-      await api("/api/login", { method: "POST", body: JSON.stringify({ password }) });
-      window.location.assign("/");
-    } catch (err) {
-      setError((err as Error).message);
-      setPending(false);
-    }
-  }
-
   return (
-    <main className="flex h-full items-center justify-center p-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl bg-card p-6 ring-1 ring-foreground/10">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-foreground text-background">
-            <MessageSquare className="size-5" aria-hidden />
-          </span>
-          <div>
-            <h1 className="text-base font-medium leading-snug">DRMO WhatsApp</h1>
-            <p className="text-xs text-muted-foreground">Sign in to the inbox</p>
-          </div>
+    <main className="flex min-h-full flex-col lg:flex-row">
+      <section className="relative flex shrink-0 flex-col justify-between gap-6 overflow-hidden bg-[#111110] p-6 text-white lg:w-[46%] lg:p-12">
+        <div aria-hidden className="pointer-events-none absolute -bottom-40 -start-32 size-[28rem] rounded-full bg-(--brand) opacity-25 blur-[110px]" />
+        <div className="relative flex items-center gap-3">
+          <Logo className="h-7 w-auto lg:h-8" />
+          <span className="rounded-full bg-(--brand) px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-white">Inbox</span>
         </div>
-        <Input name="password" type="password" required autoFocus aria-label="Password" placeholder="Password" />
-        {error && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger-soft-foreground">{error}</p>}
-        <Button type="submit" size="lg" className="w-full" disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />} Log in
-        </Button>
-      </form>
+        <div className="relative hidden max-w-md space-y-3 lg:block">
+          <p className="text-4xl font-semibold leading-tight tracking-tight">Every patient conversation, in one place.</p>
+          <p className="text-sm text-white/60">Read and answer the clinic&apos;s WhatsApp messages.</p>
+        </div>
+        <p className="relative hidden text-xs text-white/40 lg:block">Private access. Protected by a WhatsApp code.</p>
+      </section>
+
+      <section className="relative flex flex-1 items-center justify-center p-6">
+        <ThemeToggle className="absolute end-4 top-4" />
+        <LoginForm />
+      </section>
     </main>
   );
 }

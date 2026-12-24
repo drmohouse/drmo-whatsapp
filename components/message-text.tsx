@@ -24,7 +24,7 @@ function Highlighted({ text, query, active }: { text: string; query: string; act
     <>
       {parts.map((p, i) =>
         p.toLowerCase() === query.toLowerCase() ? (
-          <mark key={i} className={cn("rounded px-0.5 text-inherit", active ? "bg-warning ring-1 ring-warning-border" : "bg-warning/50")}>{p}</mark>
+          <mark key={i} className={cn("rounded px-0.5 text-inherit", active ? "bg-warning text-[#111110] ring-1 ring-warning-border" : "bg-warning/50")}>{p}</mark>
         ) : (
           <Fragment key={i}>{p}</Fragment>
         ),

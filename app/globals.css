@@ -235,3 +235,15 @@
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
 ::-webkit-scrollbar-thumb:hover { background: color-mix(in oklab, var(--muted-foreground) 40%, transparent); }
 * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+:root {
+    --brand: #ff00d0;
+    --series-in: #2a78d6;
+    --series-out: #d9269f;
+}
+
+.dark {
+    --series-in: #3987e5;
+    --series-out: #d6409f;
+    color-scheme: dark;
+}

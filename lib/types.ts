@@ -6,6 +6,8 @@ export type Chat = {
   lastMessageAt: string | null;
   unreadCount: number;
   optedOut: boolean;
+  lastInboundAt: string | null;
+  lastOutboundAt: string | null;
 };
 
 export type Message = {
