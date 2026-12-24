@@ -46,3 +46,11 @@ model Message {
   @@index([chatId, timestamp(sort: Desc)])
   @@map("whatsapp_messages")
 }
+
+model LoginAttempt {
+  ip      String   @id
+  count   Int
+  resetAt DateTime
+
+  @@map("login_attempts")
+}
