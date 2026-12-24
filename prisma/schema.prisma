@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Chat {
+  id            String    @id // "<digits>@c.us"
+  name          String
+  phoneNumber   String
+  lastMessage   String?
+  lastMessageAt DateTime?
+  unreadCount   Int       @default(0)
+  optedOut      Boolean   @default(false)
+  messages      Message[]
+
+  @@index([lastMessageAt(sort: Desc)])
+  @@map("whatsapp_chats")
+}
+
+enum Direction {
+  INBOUND
+  OUTBOUND
+
+  @@map("WhatsappMessageDirection")
+}
+
+model Message {
+  id            String    @id // WhatsApp message id
+  chatId        String
+  chat          Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  body          String
+  direction     Direction
+  timestamp     DateTime
+  mediaType     String?
+  mediaFileId   String?
+  mediaMimeType String?
+  fileName      String?
+  status        String    @default("sent") // sent | delivered | read | failed
+  errorMessage  String?
+  replyToId     String?
+
+  @@index([chatId, timestamp(sort: Desc)])
+  @@map("whatsapp_messages")
+}
