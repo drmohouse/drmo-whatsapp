@@ -1,6 +1,6 @@
 import { guard } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { sendToMeta } from "@/lib/meta";
+import { getReceiptMode, sendReadReceipt } from "@/lib/receipts";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const denied = await guard();
@@ -14,7 +14,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return Response.json(messages.reverse());
 }
 
-// Called when the operator opens a chat: clears the counter and shows blue ticks.
+// Called when the operator opens a chat: clears the counter, and shows blue ticks if the setting says so.
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const denied = await guard();
   if (denied) return denied;
@@ -23,17 +23,6 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     where: { id, unreadCount: { gt: 0 } },
     data: { unreadCount: 0 },
   });
-  if (count > 0) {
-    const last = await prisma.message.findFirst({
-      where: { chatId: id, direction: "INBOUND" },
-      orderBy: { timestamp: "desc" },
-      select: { id: true },
-    });
-    if (last) {
-      await sendToMeta({ status: "read", message_id: last.id }).catch(() => {
-        // Meta answers this with no message id, and a missed read receipt is harmless.
-      });
-    }
-  }
+  if (count > 0 && (await getReceiptMode()) === "ALWAYS") await sendReadReceipt(id);
   return Response.json({ success: true });
 }

@@ -63,3 +63,19 @@ model LoginCode {
 
   @@map("login_codes")
 }
+
+model Setting {
+  key   String @id
+  value String
+
+  @@map("settings")
+}
+
+model PushSubscription {
+  endpoint  String   @id
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@map("push_subscriptions")
+}

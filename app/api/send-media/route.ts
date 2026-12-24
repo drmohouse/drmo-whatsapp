@@ -1,6 +1,7 @@
 import { guard } from "@/lib/auth";
 import { sendToMeta, uploadMedia } from "@/lib/meta";
-import { saveMessage } from "@/lib/store";
+import { afterReply } from "@/lib/receipts";
+import { chatIdFor, saveMessage } from "@/lib/store";
 
 // Vercel rejects request bodies above 4.5 MB.
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
         fileName: file.name,
       },
     );
+    await afterReply(chatIdFor(phone));
     return Response.json({ success: true });
   } catch (err) {
     return bad(err instanceof Error ? err.message : "Could not send the file.");

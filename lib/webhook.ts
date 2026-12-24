@@ -1,4 +1,5 @@
 import { prisma } from "./db";
+import { notifyAll } from "./push";
 import { chatIdFor, saveMessage } from "./store";
 
 type Media = { id: string; mime_type: string; filename?: string; caption?: string };
@@ -71,7 +72,7 @@ async function handleMessage(msg: InboundMessage, name?: string) {
   const media = msg.image ?? msg.video ?? msg.audio ?? msg.document ?? msg.sticker;
   const body = bodyOf(msg);
 
-  await saveMessage(
+  const isNew = await saveMessage(
     { phone: msg.from, name },
     {
       id: msg.id,
@@ -85,6 +86,16 @@ async function handleMessage(msg: InboundMessage, name?: string) {
       replyToId: msg.context?.id ?? null,
     },
   );
+
+  // Meta retries deliveries, so only the first one raises an alert. A failed alert must not fail
+  // the webhook.
+  if (isNew && !msg.reaction) {
+    await notifyAll({
+      title: name ?? `+${msg.from}`,
+      body: body.slice(0, 140) || "Sent an attachment",
+      chatId: chatIdFor(msg.from),
+    }).catch((err) => console.error("Push failed", err));
+  }
 
   const keyword = body.trim().toLowerCase().replace(/[.!؟?]+$/g, "");
   if (msg.type === "text" && (STOP.includes(keyword) || START.includes(keyword))) {

@@ -1,6 +1,7 @@
 import { guard } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { listTemplates, sendToMeta } from "@/lib/meta";
+import { afterReply } from "@/lib/receipts";
 import { chatIdFor, saveMessage } from "@/lib/store";
 
 const bad = (error: string) => Response.json({ error }, { status: 400 });
@@ -73,6 +74,8 @@ export async function POST(req: Request) {
 
     const id = await sendToMeta(message);
     await saveMessage({ phone }, { id, body, direction: "OUTBOUND", timestamp: new Date(), replyToId });
+    // A template is outreach, not an answer to what the customer wrote.
+    if (!input.template) await afterReply(chatIdFor(phone));
     return Response.json({ success: true });
   } catch (err) {
     return bad(err instanceof Error ? err.message : "Could not send.");

@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useState } from "react";
-import { LayoutDashboard, LogOut, MessageSquare, Plus, Search, Wifi, WifiOff, X } from "lucide-react";
+import { LayoutDashboard, LogOut, MessageSquare, Plus, Search, Settings, Wifi, WifiOff, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,8 @@ import { initialsOf, listTime, tintFor } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Chat } from "@/lib/types";
 import { api } from "./api";
+import { disablePush } from "./push";
+import { SettingsSheet } from "./settings-sheet";
 import { ThemeToggle } from "./theme-toggle";
 
 const FILTERS = [
@@ -72,6 +74,8 @@ type Props = {
 };
 
 async function logOut() {
+  // A signed out device must stop receiving customer messages.
+  await disablePush().catch(() => {});
   await api("/api/login", { method: "DELETE" });
   window.location.assign("/login");
 }
@@ -79,6 +83,7 @@ async function logOut() {
 export function ChatList({ chats, pending, connected, activeChatId, onSelect, onNewChat, onOverview }: Props) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   const [search, setSearch] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const needle = search.trim().toLowerCase();
   const shown = chats.filter(
@@ -98,16 +103,19 @@ export function ChatList({ chats, pending, connected, activeChatId, onSelect, on
           {totalUnread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 text-[10px] font-semibold text-background tabular-nums">{totalUnread > 99 ? "99+" : totalUnread}</span>}
           <span role="status" className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", connected ? "bg-success-soft text-success-soft-foreground" : "bg-muted text-muted-foreground")}>
             {connected ? <Wifi className="size-3" aria-hidden /> : <WifiOff className="size-3" aria-hidden />}
-            {connected ? "Live" : "Offline"}
+            <span className="sr-only">{connected ? "Live" : "Offline"}</span>
           </span>
         </div>
         <div className="flex shrink-0 items-center">
           <Button variant="ghost" size="icon" aria-label="Overview" title="Overview" onClick={onOverview}><LayoutDashboard /></Button>
           <ThemeToggle />
+          <Button variant="ghost" size="icon" aria-label="Settings" title="Settings" onClick={() => setSettingsOpen(true)}><Settings /></Button>
           <Button variant="ghost" size="icon" aria-label="New conversation" title="New conversation" onClick={onNewChat}><Plus /></Button>
           <Button variant="ghost" size="icon" aria-label="Log out" title="Log out" onClick={logOut}><LogOut /></Button>
         </div>
       </div>
+
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       <div className="shrink-0 space-y-2 border-b border-border px-3 py-2.5 sm:px-4">
         <div className="relative">

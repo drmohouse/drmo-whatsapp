@@ -19,6 +19,17 @@ export function Inbox() {
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [overviewOpen, setOverviewOpen] = useState(false); // phones only; wide screens show it by default
   const chat = chats.find((c) => c.id === selected);
+  // Opens the chat behind a tapped alert, whether the app was closed or already running.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("chat");
+    if (fromUrl) {
+      setSelected(fromUrl);
+      window.history.replaceState(null, "", "/");
+    }
+    const onMessage = (e: MessageEvent) => e.data?.chatId && setSelected(e.data.chatId);
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, []);
   const unread = chats.reduce((sum, c) => sum + c.unreadCount, 0);
   useEffect(() => {
     document.title = unread ? `(${unread}) DRMO WhatsApp` : "DRMO WhatsApp";
